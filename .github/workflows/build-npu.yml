@@ -7,6 +7,9 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/snapdragon-toolchain/arm64-android:v0.8
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout llama.cpp
         uses: actions/checkout@v4
@@ -14,9 +17,18 @@ jobs:
           repository: ggml-org/llama.cpp
           ref: master
 
+      - name: Git safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Verify preset file exists
+        run: |
+          ls -la docs/backend/snapdragon/CMakeUserPresets.json
+          cat docs/backend/snapdragon/CMakeUserPresets.json | head -50
+
       - name: Configure Hexagon NPU Build
         run: |
           cp docs/backend/snapdragon/CMakeUserPresets.json .
+          cmake --list-presets
           cmake --preset arm64-android-snapdragon-release -B build-snapdragon \
             -DGGML_VULKAN=OFF \
             -DGGML_OPENCL=OFF \
