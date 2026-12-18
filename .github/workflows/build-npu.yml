@@ -1,0 +1,37 @@
+name: Build Llama.cpp Snapdragon NPU
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/snapdragon-toolchain/arm64-android:v0.8
+    steps:
+      - name: Checkout llama.cpp
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: master
+
+      - name: Configure Hexagon NPU Build
+        run: |
+          cmake --preset arm64-android-snapdragon-release \
+            -DGGML_VULKAN=OFF \
+            -DGGML_OPENCL=OFF \
+            -DCMAKE_INSTALL_PREFIX=$PWD/install
+
+      - name: Build & Install
+        run: |
+          cmake --build --preset arm64-android-snapdragon-release -j$(nproc)
+          cmake --install build-arm64-android-snapdragon-release
+
+      - name: Package Tarball
+        run: |
+          tar -czvf llama-cpp-snapdragon-npu.tar.gz -C install .
+
+      - name: Upload NPU Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: llama-cpp-snapdragon-npu
+          path: llama-cpp-snapdragon-npu.tar.gz
